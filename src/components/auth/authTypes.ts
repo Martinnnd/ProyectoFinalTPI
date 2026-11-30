@@ -15,8 +15,7 @@ export interface LoginCredentials {
 export interface GoogleLoginCredentials {
   credential: string;
   contrasena?: string;
-  confirmarCreacion?: boolean;
-  username?: string;
+  confirmarCreacionConCorreo?: boolean;
 }
 
 export interface RegisterCredentials extends LoginCredentials {
