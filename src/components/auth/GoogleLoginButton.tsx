@@ -29,8 +29,6 @@ type Props = {
   onBusy: (busy: boolean) => void;
 };
 
-type ConfirmacionGoogle = { credencial: string; tipo: "vincular" | "crear" };
-
 export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy }: Props) {
   const router = useRouter();
   const { loginGoogle } = useAuth();
@@ -39,7 +37,7 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
   const [scriptListo, setScriptListo] = useState(false);
   const [intento, setIntento] = useState(0);
   const [procesando, setProcesando] = useState(false);
-  const [confirmacion, setConfirmacion] = useState<ConfirmacionGoogle | null>(null);
+  const [credencialParaVincular, setCredencialParaVincular] = useState<string | null>(null);
   const [contrasena, setContrasena] = useState("");
   const [error, setError] = useState("");
 
@@ -52,19 +50,17 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
       setError("");
       try {
         await loginGoogle(credentials);
-        setConfirmacion(null);
+        setCredencialParaVincular(null);
         router.replace(returnTo);
       } catch (reason) {
         if (reason instanceof AuthError && reason.code === "GOOGLE_VINCULACION_REQUERIDA") {
-          setConfirmacion({ credencial: credentials.credential, tipo: "vincular" });
-        } else if (reason instanceof AuthError && reason.code === "GOOGLE_CREACION_REQUERIDA") {
-          setConfirmacion({ credencial: credentials.credential, tipo: "crear" });
+          setCredencialParaVincular(credentials.credential);
         } else {
           setError(
             reason instanceof Error ? reason.message : "No pudimos iniciar sesión con Google.",
           );
           if (reason instanceof AuthError && reason.code === "GOOGLE_CREDENCIAL_INVALIDA") {
-            setConfirmacion(null);
+            setCredencialParaVincular(null);
             setIntento((actual) => actual + 1);
           }
         }
@@ -93,7 +89,8 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
           nonce,
           ux_mode: "popup",
           callback: ({ credential }) => {
-            if (!control.signal.aborted) void ingresar({ credential });
+            if (!control.signal.aborted)
+              void ingresar({ credential, confirmarCreacionConCorreo: true });
           },
         });
         identidad.renderButton(elemento, {
@@ -119,23 +116,13 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
 
   function vincular(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (confirmacion?.tipo === "vincular" && !disabled) {
-      void ingresar({ credential: confirmacion.credencial, contrasena });
+    if (credencialParaVincular && !disabled) {
+      void ingresar({ credential: credencialParaVincular, contrasena });
     }
   }
 
-  function crearCuenta(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (confirmacion?.tipo !== "crear" || disabled) return;
-
-    void ingresar({
-      credential: confirmacion.credencial,
-      confirmarCreacionConCorreo: true,
-    });
-  }
-
-  function cancelarConfirmacion() {
-    setConfirmacion(null);
+  function cancelarVinculacion() {
+    setCredencialParaVincular(null);
     setContrasena("");
     setError("");
     setIntento((actual) => actual + 1);
@@ -149,12 +136,18 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
         onReady={() => setScriptListo(true)}
         onError={() => setError("No pudimos cargar el botón de Google.")}
       />
-      <div className={styles.googleAccion} hidden={Boolean(confirmacion) && !procesando}>
-        <div ref={contenedor} hidden={Boolean(confirmacion) || disabled || procesando} />
+      {scriptListo && !credencialParaVincular && !procesando && (
+        <p>
+          Si todavía no tenés cuenta en Nostalgiar, vamos a crearla con tu correo de Google como
+          nombre visible en tu perfil y publicaciones. Podés cambiarlo desde tu perfil.
+        </p>
+      )}
+      <div className={styles.googleAccion} hidden={Boolean(credencialParaVincular) && !procesando}>
+        <div ref={contenedor} hidden={Boolean(credencialParaVincular) || disabled || procesando} />
         {procesando && <p role="status">Verificando con Google…</p>}
       </div>
       {error && <p role="alert">{error}</p>}
-      {confirmacion?.tipo === "vincular" && (
+      {credencialParaVincular && (
         <form className={styles.form} onSubmit={vincular}>
           <label className={styles.field}>
             <span>Ingresá tu contraseña de Nostalgiar para vincular Google</span>
@@ -175,24 +168,12 @@ export default function GoogleLoginButton({ clientId, returnTo, disabled, onBusy
           </button>
         </form>
       )}
-      {confirmacion?.tipo === "crear" && (
-        <form className={styles.form} onSubmit={crearCuenta}>
-          <p>En este entorno de Nostalgiar no encontramos una cuenta con el correo que elegiste.</p>
-          <p>
-            Tu correo de Google se mostrará como nombre de usuario en tu perfil y publicaciones.
-            Podés cambiarlo desde tu perfil.
-          </p>
-          <button type="submit" className={styles.submit} disabled={disabled || procesando}>
-            Crear una cuenta nueva
-          </button>
-        </form>
-      )}
-      {confirmacion && (
+      {credencialParaVincular && (
         <button
           type="button"
           className={styles.googleCancelar}
           disabled={procesando}
-          onClick={cancelarConfirmacion}
+          onClick={cancelarVinculacion}
         >
           Cancelar
         </button>
