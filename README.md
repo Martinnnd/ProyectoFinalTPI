@@ -17,7 +17,6 @@ Abrir **http://localhost:3001**. El puerto 3001 permite tener la base ProyectoFi
 ## Qué incluye
 
 - Mapa principal Mapbox con globo, atmósfera, estrellas, selección de publicaciones y opciones de estilo, iluminación y satélite.
-- Alternativa Leaflet 2D si falta el token o no hay WebGL; minimapas y mapa ampliado del feed en 2D.
 - 28 publicaciones ficticias geolocalizadas, filtros por época, año y categoría; historias y fichas detalladas.
 - Feed Para vos/Seguidos, me gusta, comentarios y seguimiento de autores de demostración.
 - Perfil local con mapa de recuerdos propios, colección y contadores.
